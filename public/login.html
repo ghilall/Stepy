@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | Stepy</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center relative overflow-hidden font-sans">
+
+    <!-- Language Toggle (Top Right) -->
+    <div class="absolute top-5 right-5 z-20">
+        <div class="bg-white/80 backdrop-blur rounded-full p-1 flex shadow-lg">
+            <button onclick="setLanguage('en')" id="btn-en"
+                class="px-4 py-1 rounded-full text-sm font-bold transition-all bg-teal-600 text-white">EN</button>
+            <button onclick="setLanguage('tr')" id="btn-tr"
+                class="px-4 py-1 rounded-full text-sm font-bold text-gray-600 transition-all hover:bg-gray-200">TR</button>
+        </div>
+    </div>
+
+    <div class="absolute inset-0 z-0" 
+         style="background-image: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?q=80&w=2070&auto=format&fit=crop'); background-size: cover; background-position: center;">
+        <div class="absolute inset-0 bg-black/40"></div>
+    </div>
+
+    <div class="relative z-10 w-full max-w-md p-8 mx-4 glass-card rounded-2xl shadow-2xl">
+        <div class="text-center mb-8">
+            <h1 id="login-title" class="text-3xl font-bold text-gray-800 tracking-tight">Log in to Stepy</h1>
+            <p id="login-subtitle" class="text-gray-500 mt-2">Welcome back to your travel journey</p>
+        </div>
+
+        <form id="loginForm" class="space-y-4">
+            <input type="email" id="email" placeholder="Email Address" required autocomplete="email"
+                class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition-all">
+
+            <input type="password" id="password" placeholder="Password" required autocomplete="current-password"
+                class="w-full px-4 py-3 rounded-lg border border-gray-200 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 outline-none transition-all">
+            
+            <button type="submit" id="submitBtn"
+                class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition-colors shadow-lg mt-6 cursor-pointer">
+                <span id="btn-login-text">Log in</span>
+            </button>
+        </form>
+
+        <div class="mt-6 text-center">
+            <p class="text-sm text-gray-600">
+                <span id="no-account-text">Don't have an account?</span> 
+                <a id="register-link-text" href="register.html" class="text-teal-600 font-semibold hover:underline">Register</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // (EN / TR) for login
+        const loginTranslations = {
+            en: {
+                title: "Log in to Stepy",
+                subtitle: "Welcome back to your travel journey",
+                email: "Email Address",
+                password: "Password",
+                loginBtn: "Log in",
+                noAccount: "Don't have an account?",
+                registerLink: "Register",
+                loggingIn: "Logging in...",
+                loginSuccess: "Login successful!",
+                loginFailedPrefix: "Login failed: "
+            },
+            tr: {
+                title: "Stepy'ye Giriş Yap",
+                subtitle: "Seyahat yolculuğuna hoşgeldiniz",
+                email: "E-posta Adresi",
+                password: "Şifre",
+                loginBtn: "Giriş yap",
+                noAccount: "Hesabın yok mu?",
+                registerLink: "Kayıt ol",
+                loggingIn: "Giriş yapılıyor...",
+                loginSuccess: "Giriş başarılı!",
+                loginFailedPrefix: "Giriş başarısız: "
+            }
+        };
+
+        let loginLang = "en";
+
+        function applyLoginTranslations() {
+            const t = loginTranslations[loginLang];
+            document.getElementById('login-title').innerText = t.title;
+            document.getElementById('login-subtitle').innerText = t.subtitle;
+            document.getElementById('email').placeholder = t.email;
+            document.getElementById('password').placeholder = t.password;
+            document.getElementById('btn-login-text').innerText = t.loginBtn;
+            document.getElementById('no-account-text').innerText = t.noAccount;
+            document.getElementById('register-link-text').innerText = t.registerLink;
+        }
+
+        function updateLoginLanguageButtons() {
+            const btnEn = document.getElementById('btn-en');
+            const btnTr = document.getElementById('btn-tr');
+
+            if (loginLang === 'en') {
+                btnEn.classList.add('bg-teal-600', 'text-white');
+                btnEn.classList.remove('text-gray-600', 'hover:bg-gray-200');
+                btnTr.classList.remove('bg-teal-600', 'text-white');
+                btnTr.classList.add('text-gray-600');
+            } else {
+                btnTr.classList.add('bg-teal-600', 'text-white');
+                btnTr.classList.remove('text-gray-600', 'hover:bg-gray-200');
+                btnEn.classList.remove('bg-teal-600', 'text-white');
+                btnEn.classList.add('text-gray-600');
+            }
+        }
+
+        function setLanguage(lang) {
+            if (!loginTranslations[lang]) return;
+            loginLang = lang;
+            applyLoginTranslations();
+            updateLoginLanguageButtons();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyLoginTranslations();
+            updateLoginLanguageButtons();
+        });
+
+        //supabase config
+        const SUPABASE_URL = 'https://atqdzxcrvcryqwzflgtn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF0cWR6eGNydmNyeXF3emZsZ3RuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM2NjU4NDcsImV4cCI6MjA3OTI0MTg0N30.xNxXRLFMm35jZhyDTe9j4uiMk4vmLMtolOdWv6Be__4';
+
+        const { createClient } = supabase;
+        const _supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const form = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
+            submitBtn.innerText = loginTranslations[loginLang].loggingIn;
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-50');
+
+            try {
+                const { data, error } = await _supabase.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+                if (error) throw error;
+
+                alert(loginTranslations[loginLang].loginSuccess);
+                window.location.href = 'quiz.html'; // Redirect target after login
+                
+            } catch (error) {
+                console.error(error);
+                alert(loginTranslations[loginLang].loginFailedPrefix + error.message);
+            } finally {
+                submitBtn.innerText = loginTranslations[loginLang].loginBtn;
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-50');
+            }
+        });
+    </script>

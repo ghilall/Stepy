@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stepy | Dashboard</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* Smooth transitions for the sidebar */
+        .sidebar-transition {
+            transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        /* Hide scrollbar but allow scrolling */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* Calendar Styles */
+        .calendar-day-hover:hover {
+            background-color: #f0fdfa; /* teal-50 */
+            color: #0d9488; /* teal-600 */
+            border-radius: 9999px;
+            cursor: pointer;
+        }
+        .calendar-today {
+            background-color: #0d9488; /* teal-600 */
+            color: white !important;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-[#F3F4F6] font-sans text-gray-800 overflow-hidden">
+
+    <div class="flex h-screen">
+
+        <!-- ======================= -->
+        <!--        SIDEBAR          -->
+        <!-- ======================= -->
+        
+        <aside id="sidebar" class="bg-white h-full shadow-xl z-20 flex flex-col justify-between sidebar-transition w-64 relative">
+            
+            <!-- Toggle Button -->
+            <button onclick="toggleSidebar()" class="absolute -right-3 top-8 bg-white rounded-full p-1 shadow-md border border-gray-100 text-gray-500 hover:text-teal-600 transition z-50">
+                <i class="ph ph-caret-left text-lg" id="toggleIcon"></i>
+            </button>
+
+            <!-- Top Section -->
+            <div class="p-6">
+                <!-- Logo -->
+                <div class="flex items-center gap-3 mb-10 overflow-hidden whitespace-nowrap">
+                    <!-- Updated Logo Integration -->
+                    <img src="Stepy Logo.png" alt="Stepy Logo" class="w-12 h-10">
+                    <span class="text-2xl font-bold text-gray-800 tracking-tight sidebar-text">Stepy</span>
+                </div>
+
+                <!-- Navigation -->
+                <nav class="space-y-2">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-teal-50 text-teal-700 font-semibold transition overflow-hidden whitespace-nowrap group">
+                        <i class="ph-bold ph-squares-four text-xl shrink-0"></i>
+                        <span class="sidebar-text group-hover:translate-x-1 transition-transform">Dashboard</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium transition overflow-hidden whitespace-nowrap group">
+                        <i class="ph-bold ph-airplane-tilt text-xl shrink-0"></i>
+                        <span class="sidebar-text group-hover:translate-x-1 transition-transform">My Trips</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium transition overflow-hidden whitespace-nowrap group">
+                        <i class="ph-bold ph-heart text-xl shrink-0"></i>
+                        <span class="sidebar-text group-hover:translate-x-1 transition-transform">Favorites</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-500 hover:bg-gray-50 hover:text-gray-900 font-medium transition overflow-hidden whitespace-nowrap group">
+                        <i class="ph-bold ph-chat-circle-dots text-xl shrink-0"></i>
+                        <span class="sidebar-text group-hover:translate-x-1 transition-transform">Messages</span>
+                        <span class="sidebar-text ml-auto bg-red-500 text-white text-[10px] px-2 py-0.5 rounded-full">2</span>
+                    </a>
+                </nav>
+            </div>
+        </aside>
+
+
+        <!-- ======================= -->
+        <!--      MAIN CONTENT       -->
+        <!-- ======================= -->
+        <main class="flex-1 flex flex-col h-full relative">
+            
+            <!-- HEADER (Profile & Search) -->
+            <header class="h-20 px-8 flex items-center justify-between bg-[#F3F4F6] shrink-0">
+                
+                <!-- Search Bar -->
+                <div class="relative w-96 hidden md:block">
+                    <i class="ph ph-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 text-lg"></i>
+                    <input type="text" placeholder="Search destinations, hotels..." 
+                        class="w-full pl-11 pr-4 py-3 rounded-full bg-white border-none shadow-sm focus:ring-2 focus:ring-teal-500/20 focus:outline-none transition text-sm placeholder-gray-400">
+                </div>
+
+                <!-- Right Actions -->
+                <div class="flex items-center gap-4 ml-auto">
+                    <!-- Notifications -->
+                    <button class="w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-gray-500 hover:text-teal-600 hover:shadow-md transition relative">
+                        <i class="ph-bold ph-bell text-xl"></i>
+                        <span class="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                    </button>
+
+                    <!-- Profile Dropdown (With Toggle Functionality) -->
+                    <div class="relative" id="profile-dropdown-container">
+                        <div onclick="toggleProfileMenu()" class="flex items-center gap-3 pl-4 border-l border-gray-200 cursor-pointer group select-none">
+                            <div class="text-right hidden sm:block">
+                                <!-- Dynamic Name -->
+                                <p id="user-name-display" class="text-sm font-bold text-gray-800 leading-tight">Loading...</p>
+                                <p class="text-xs text-gray-500">Explorer</p>
+                            </div>
+                            <!-- Dynamic Initial Avatar -->
+                            <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-teal-400 to-blue-500 p-[2px]">
+                                <div class="w-full h-full rounded-full bg-white flex items-center justify-center font-bold text-teal-700 border-2 border-white overflow-hidden">
+                                    <span id="user-initial">U</span>
+                                </div>
+                            </div>
+                            <i id="profile-caret" class="ph-bold ph-caret-down text-gray-400 group-hover:text-gray-600 transition duration-200"></i>
+                        </div>
+
+                        <!-- Dropdown Menu (Hidden by default) -->
+                        <div id="profile-menu" class="absolute right-0 top-full mt-3 w-48 bg-white rounded-2xl shadow-xl border border-gray-100 hidden z-50 overflow-hidden transform origin-top-right transition-all duration-200">
+                            <div class="p-2">
+                                <a href="#" class="block px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-teal-50 hover:text-teal-700 transition flex items-center gap-2">
+                                    <i class="ph-bold ph-user"></i> My Profile
+                                </a>
+                                <a href="#" class="block px-4 py-2 text-sm font-medium text-gray-700 rounded-lg hover:bg-teal-50 hover:text-teal-700 transition flex items-center gap-2">
+                                    <i class="ph-bold ph-gear"></i> Profile Settings
+                                </a>
+                            </div>
+                            <div class="h-px bg-gray-100 mx-2"></div>
+                            <div class="p-2">
+                                <button onclick="handleLogout()" class="w-full text-left px-4 py-2 text-sm font-bold text-red-500 rounded-lg hover:bg-red-50 transition flex items-center gap-2">
+                                    <i class="ph-bold ph-sign-out"></i> Log Out
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+
+            <!-- CONTENT SCROLL AREA -->
+            <div class="flex-1 overflow-y-auto p-8 no-scrollbar">
+                
+                <!-- Hero Banner -->
+                <div class="w-full h-64 rounded-3xl bg-black relative overflow-hidden mb-10 group shadow-xl shadow-teal-900/10">
+                    <img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?q=80&w=2070&auto=format&fit=crop" 
+                        class="w-full h-full object-cover opacity-80 group-hover:scale-105 transition duration-700">
+                    <div class="absolute inset-0 bg-gradient-to-r from-black/70 to-transparent p-10 flex flex-col justify-center">
+                        <span class="text-orange-400 font-bold tracking-wider text-sm mb-2 uppercase">Plan your next adventure</span>
+                        <h1 class="text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">Discover the Hidden<br>Gems of Turkey</h1>
+                        <a href="planner.html" class="w-fit bg-teal-600 hover:bg-teal-700 text-white px-8 py-3 rounded-full font-bold shadow-lg shadow-teal-600/30 transition flex items-center gap-2">
+                            Start Planning <i class="ph-bold ph-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Categories -->
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Categories</h2>
+                    <a href="#" class="text-sm font-bold text-teal-600 hover:text-teal-700">See All</a>
+                </div>
+
+                <div class="flex gap-4 mb-10 overflow-x-auto pb-4 no-scrollbar">
+                    <button class="flex items-center gap-3 px-6 py-4 bg-white rounded-2xl shadow-sm hover:shadow-md transition group min-w-max">
+                        <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center group-hover:bg-orange-500 group-hover:text-white transition">
+                            <i class="ph-fill ph-mountains text-xl"></i>
+                        </div>
+                        <span class="font-bold text-gray-700">Adventure</span>
+                    </button>
+                    <button class="flex items-center gap-3 px-6 py-4 bg-white rounded-2xl shadow-sm hover:shadow-md transition group min-w-max">
+                        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-500 flex items-center justify-center group-hover:bg-blue-500 group-hover:text-white transition">
+                            <i class="ph-fill ph-waves text-xl"></i>
+                        </div>
+                        <span class="font-bold text-gray-700">Beach</span>
+                    </button>
+                    <button class="flex items-center gap-3 px-6 py-4 bg-white rounded-2xl shadow-sm hover:shadow-md transition group min-w-max">
+                        <div class="w-10 h-10 rounded-full bg-purple-100 text-purple-500 flex items-center justify-center group-hover:bg-purple-500 group-hover:text-white transition">
+                            <i class="ph-fill ph-buildings text-xl"></i>
+                        </div>
+                        <span class="font-bold text-gray-700">City</span>
+                    </button>
+                    <button class="flex items-center gap-3 px-6 py-4 bg-white rounded-2xl shadow-sm hover:shadow-md transition group min-w-max">
+                        <div class="w-10 h-10 rounded-full bg-green-100 text-green-500 flex items-center justify-center group-hover:bg-green-500 group-hover:text-white transition">
+                            <i class="ph-fill ph-fork-knife text-xl"></i>
+                        </div>
+                        <span class="font-bold text-gray-700">Food</span>
+                    </button>
+                </div>
+
+                <!-- Popular Destinations Grid -->
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Popular Destinations</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Card 1 -->
+                    <div class="bg-white p-3 rounded-3xl shadow-sm hover:shadow-xl transition duration-300 group cursor-pointer">
+                        <div class="h-48 rounded-2xl overflow-hidden relative mb-4">
+                            <img src="https://images.unsplash.com/photo-1641128324972-af3212f0f6bd?q=80&w=400&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            <div class="absolute top-3 right-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm">
+                                <i class="ph-fill ph-star text-yellow-400"></i> 4.9
+                            </div>
+                            <button class="absolute top-3 left-3 w-8 h-8 bg-white/20 backdrop-blur rounded-full flex items-center justify-center text-white hover:bg-white hover:text-red-500 transition">
+                                <i class="ph-fill ph-heart"></i>
+                            </button>
+                        </div>
+                        <div class="px-2 pb-2">
+                            <h3 class="text-lg font-bold text-gray-800">Cappadocia Balloons</h3>
+                            <div class="flex items-center gap-2 text-gray-400 text-sm mt-1 mb-3">
+                                <i class="ph-fill ph-map-pin"></i> Nevşehir, Turkey
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex -space-x-2">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white" src="https://i.pravatar.cc/100?img=1">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white" src="https://i.pravatar.cc/100?img=2">
+                                    <div class="w-8 h-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500">+12</div>
+                                </div>
+                                <span class="text-teal-600 font-bold text-lg">1₺<span class="text-gray-400 text-xs font-normal">/day</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="bg-white p-3 rounded-3xl shadow-sm hover:shadow-xl transition duration-300 group cursor-pointer">
+                        <div class="h-48 rounded-2xl overflow-hidden relative mb-4">
+                            <img src="https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?q=80&w=400&auto=format&fit=crop" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            <div class="absolute top-3 right-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm">
+                                <i class="ph-fill ph-star text-yellow-400"></i> 4.7
+                            </div>
+                             <button class="absolute top-3 left-3 w-8 h-8 bg-white/20 backdrop-blur rounded-full flex items-center justify-center text-white hover:bg-white hover:text-red-500 transition">
+                                <i class="ph-fill ph-heart"></i>
+                            </button>
+                        </div>
+                        <div class="px-2 pb-2">
+                            <h3 class="text-lg font-bold text-gray-800">Galata Tower</h3>
+                            <div class="flex items-center gap-2 text-gray-400 text-sm mt-1 mb-3">
+                                <i class="ph-fill ph-map-pin"></i> Istanbul, Turkey
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex -space-x-2">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white" src="https://i.pravatar.cc/100?img=3">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white" src="https://i.pravatar.cc/100?img=4">
+                                    <div class="w-8 h-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500">+2k</div>
+                                </div>
+                                <span class="text-teal-600 font-bold text-lg">2₺<span class="text-gray-400 text-xs font-normal">/day</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="bg-white p-3 rounded-3xl shadow-sm hover:shadow-xl transition duration-300 group cursor-pointer">
+                        <div class="h-48 rounded-2xl overflow-hidden relative mb-4">
+                            <img src="https://images.stockcake.com/public/1/7/2/172ac018-8ca0-4d0c-88b3-39cdd33a66ba_large/snowy-coastal-landscape-stockcake.jpg" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
+                            <div class="absolute top-3 right-3 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1 shadow-sm">
+                                <i class="ph-fill ph-star text-yellow-400"></i> 5.0
+                            </div>
+                             <button class="absolute top-3 left-3 w-8 h-8 bg-white/20 backdrop-blur rounded-full flex items-center justify-center text-white hover:bg-white hover:text-red-500 transition">
+                                <i class="ph-fill ph-heart"></i>
+                            </button>
+                        </div>
+                        <div class="px-2 pb-2">
+                            <h3 class="text-lg font-bold text-gray-800">Kars Nature Walk</h3>
+                            <div class="flex items-center gap-2 text-gray-400 text-sm mt-1 mb-3">
+                                <i class="ph-fill ph-map-pin"></i> Kars, Turkey
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="flex -space-x-2">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white" src="https://i.pravatar.cc/100?img=5">
+                                    <img class="w-8 h-8 rounded-full border-2 border-white" src="https://i.pravatar.cc/100?img=6">
+                                    <div class="w-8 h-8 rounded-full border-2 border-white bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-500">+45</div>
+                                </div>
+                                <span class="text-teal-600 font-bold text-lg">3₺<span class="text-gray-400 text-xs font-normal">/day</span></span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                
+                <!-- Bottom Space for scrolling -->
+                <div class="h-20"></div>
+            </div>
+
+        </main>
+
+        <!-- ======================= -->
+        <!--      RIGHT SIDEBAR      -->
+        <!-- ======================= -->
+        <aside class="hidden xl:flex flex-col w-80 bg-white p-6 shadow-xl border-l border-gray-100 z-20">
+            <h3 class="text-lg font-bold text-gray-800 mb-6">Trip Summary</h3>
+            
+            <!-- Dynamic Calendar Widget -->
+            <div class="bg-gray-50 p-4 rounded-2xl mb-6">
+                <div class="flex justify-between items-center mb-4">
+                    <!-- Month/Year Label -->
+                    <span id="calendar-month-year" class="font-bold text-gray-700"></span>
+                    <div class="flex gap-1">
+                        <button onclick="changeMonth(-1)" class="w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-xs hover:bg-teal-50 transition text-gray-500 hover:text-teal-600"><i class="ph-bold ph-caret-left"></i></button>
+                        <button onclick="changeMonth(1)" class="w-6 h-6 rounded-full bg-white shadow flex items-center justify-center text-xs hover:bg-teal-50 transition text-gray-500 hover:text-teal-600"><i class="ph-bold ph-caret-right"></i></button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-7 gap-2 text-center text-xs text-gray-400 mb-2">
+                    <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                </div>
+                <div id="calendar-days" class="grid grid-cols-7 gap-2 text-center text-sm font-medium text-gray-600">
+                    <!-- Days injected by JS -->
+                </div>
+            </div>
+
+            <h3 class="text-lg font-bold text-gray-800 mb-4">Top Guides</h3>
+            <div class="space-y-4">
+                <div class="flex items-center gap-3">
+                    <img src="https://i.pravatar.cc/100?img=10" class="w-10 h-10 rounded-full object-cover">
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Mels Eminoğlu</p>
+                        <p class="text-xs text-gray-400">Local Expert</p>
+                    </div>
+                    <button class="ml-auto text-teal-600 bg-teal-50 p-2 rounded-full hover:bg-teal-100 transition"><i class="ph-bold ph-chat-circle"></i></button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <img src="https://i.pravatar.cc/100?img=12" class="w-10 h-10 rounded-full object-cover">
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Elof Imıl</p>
+                        <p class="text-xs text-gray-400">Photography Guide</p>
+                    </div>
+                    <button class="ml-auto text-teal-600 bg-teal-50 p-2 rounded-full hover:bg-teal-100 transition"><i class="ph-bold ph-chat-circle"></i></button>
+                </div>
+                <div class="flex items-center gap-3">
+                    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTirG2vlCuCcdfVx_TtJbWoKYVeCGn-CJAnhQ&s" class="w-10 h-10 rounded-full object-cover">
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">Ayca Sirma</p>
+                        <p class="text-xs text-gray-400">Very Good Guide</p>
+                    </div>
+                    <button class="ml-auto text-teal-600 bg-teal-50 p-2 rounded-full hover:bg-teal-100 transition"><i class="ph-bold ph-chat-circle"></i></button>
+                </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://atqdzxcrvcryqwzflgtn.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF0cWR6eGNydmNyeXF3emZsZ3RuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM2NjU4NDcsImV4cCI6MjA3OTI0MTg0N30.xNxXRLFMm35jZhyDTe9j4uiMk4vmLMtolOdWv6Be__4';
+        const { createClient } = supabase;
+        const _supabase = createClient(SUPABASE_URL.trim(), SUPABASE_KEY.trim());
+
+        // Uİ sidebar
+        const sidebar = document.getElementById('sidebar');
+        const toggleIcon = document.getElementById('toggleIcon');
+        const texts = document.querySelectorAll('.sidebar-text');
+        let isCollapsed = false;
+
+        function toggleSidebar() {
+            isCollapsed = !isCollapsed;
+            
+            if(isCollapsed) {
+                sidebar.style.width = '80px';
+                toggleIcon.classList.remove('ph-caret-left');
+                toggleIcon.classList.add('ph-caret-right');
+                
+                texts.forEach(text => text.classList.add('hidden'));
+            } else {
+                sidebar.style.width = '16rem'; 
+                toggleIcon.classList.remove('ph-caret-right');
+                toggleIcon.classList.add('ph-caret-left');
+
+                setTimeout(() => {
+                    texts.forEach(text => text.classList.remove('hidden'));
+                }, 150);
+            }
+        }
+
+        //profile dropdown
+        const profileMenu = document.getElementById('profile-menu');
+        const profileCaret = document.getElementById('profile-caret');
+        let isProfileOpen = false;
+
+        function toggleProfileMenu() {
+            isProfileOpen = !isProfileOpen;
+            if (isProfileOpen) {
+                profileMenu.classList.remove('hidden');
+                profileCaret.classList.add('rotate-180');
+            } else {
+                profileMenu.classList.add('hidden');
+                profileCaret.classList.remove('rotate-180');
+            }
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const container = document.getElementById('profile-dropdown-container');
+            if (!container.contains(event.target)) {
+                isProfileOpen = false;
+                profileMenu.classList.add('hidden');
+                profileCaret.classList.remove('rotate-180');
+            }
+        });
+
+        //calender
+        let currentDate = new Date(); // Start with toda
+
+        function renderCalendar(date) {
+            const year = date.getFullYear();
+            const month = date.getMonth();
+            
+            const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            document.getElementById('calendar-month-year').innerText = `${monthNames[month]} ${year}`;
+
+            const daysContainer = document.getElementById('calendar-days');
+            daysContainer.innerHTML = "";
+
+            const firstDay = new Date(year, month, 1).getDay();
+
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            const today = new Date();
+            const isCurrentMonth = today.getMonth() === month && today.getFullYear() === year;
+
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('span');
+                daysContainer.appendChild(empty);
+            }
+
+            // Days
+            for (let i = 1; i <= daysInMonth; i++) {
+                const daySpan = document.createElement('span');
+                daySpan.innerText = i;
+                daySpan.className = "w-6 h-6 flex items-center justify-center mx-auto transition duration-200 calendar-day-hover";
+                
+                // Highlight Today
+                if (isCurrentMonth && i === today.getDate()) {
+                    daySpan.classList.add('calendar-today');
+                } else {
+                    daySpan.classList.add('opacity-80');
+                }
+
+                daysContainer.appendChild(daySpan);
+            }
+        }
+
+        function changeMonth(direction) {
+            currentDate.setMonth(currentDate.getMonth() + direction);
+            renderCalendar(currentDate);
+        }
+
+        //fetch user profil
+        async function loadUserProfile() {
+            const { data: { user }, error } = await _supabase.auth.getUser();
+            
+            if (error || !user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const { data: profile, error: profileError } = await _supabase
+                .from('user')
+                .select('name, surname')
+                .eq('user_id', user.id)
+                .single();
+
+            if (profile) {
+
+                const fullName = `${profile.name} ${profile.surname}`;
+                document.getElementById('user-name-display').innerText = fullName;
+                
+                const initial = profile.name.charAt(0).toUpperCase();
+                document.getElementById('user-initial').innerText = initial;
+            } else {
+                console.error("Profile fetch error:", profileError);
+                document.getElementById('user-name-display').innerText = "Traveler";
+            }
+        }
+
+        //logout
+        async function handleLogout() {
+            await _supabase.auth.signOut();
+            window.location.href = 'index.html';
+        }
+        
+        renderCalendar(currentDate);
+        loadUserProfile();
+
+    </script>
+
+</body>
+</html>
